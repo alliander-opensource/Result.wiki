@@ -231,6 +231,23 @@ fun <T> mapError(transform: (Error) -> T): Result<T, Value> {
 ```
 
 ### `andThen(transform: (Value) -> Result<Error, T>): Result<Error, T>`
+The `andThen` method is the real workhorse among the chaining methods. It allows one to do a thing that might fail, and depending on the result do another thing that might fail. For example, a request for a customer from the database is made and a `Result<DBError, Customer>` is received. Without knowing if this call succeeded or failed, one can then make a request for that customers orders, which might fail in it self. The `andThen` method transparently does the correct unwrapping and wrapping.
+
+#### Examples
+These examples are a bit contrived because no real work is done in the transform.
+
+Below we show a table that summarizes the computations in the following code
+
+```kotlin
+actual = result.andThen(transform)
+```
+
+| result                        | transform                      | actual                        |
+|-------------------------------|--------------------------------|-------------------------------|
+| `Success(37)`                 | `{ n -> Success(n+1) }`        | `Success(38)`                 |
+| `Success(37)`                 | `{ Failure(Problem.Timeout) }` | `Failure(Problem.Timeout)`    |
+| `Failure(Problem.Connection)` | `{ n -> Success(n+1) }`        | `Failure(Problem.Connection)` |
+| `Failure(Problem.Connection)` | `{ Failure(Problem.Timeout) }` | `Failure(Problem.Connection)` |
 
 #### Definition
 
