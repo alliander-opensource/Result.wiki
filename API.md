@@ -1,12 +1,21 @@
-This page documents the `Result<Error, Value>` API.
+This page documents the `Result<Error, Value>` API. The API is grouped into sections according usages.
 
-## `withDefault(defaultValue: Value): Value`
+## Unwrapping
+Sometimes it is necessary to unwrap a result into an actual value. For example, calling an external library that is unaware of `Result<Error, Value>`. Because a result could be a failure one should either provide a default value or, when that is impossible, throw an exception.
+
+### `withDefault(defaultValue: Value): Value`
+
+
+#### Definition
 
     fun withDefault(defaultValue: Value): Value {
         return withDefault { defaultValue }
     }
 
-## `withDefault(producer: (Error) -> Value): Value`
+### `withDefault(producer: (Error) -> Value): Value`
+
+
+#### Definition
 
     fun withDefault(producer: (Error) -> Value): Value {
         return when (this) {
@@ -15,7 +24,9 @@ This page documents the `Result<Error, Value>` API.
         }
     }
 
-## `orThrowException(exceptionProducer: (Error) -> Exception): Value`
+### `orThrowException(exceptionProducer: (Error) -> Exception): Value`
+
+#### Definition
 
     fun orThrowException(exceptionProducer: (Error) -> Exception): Value {
         return when (this) {
@@ -24,16 +35,12 @@ This page documents the `Result<Error, Value>` API.
         }
     }
 
-## `andThen(transform: (Value) -> Result<Error, T>): Result<Error, T>`
+## Chaining
+The preferred style of working with `Result<Error, Value>` is the produce it early in the computation chain, keeping it throughout and use the methods for unwrapping at the end of the computation chain. The following methods help in achieving that goal.
 
-    fun <T> andThen(transform: (Value) -> Result<Error, T>): Result<Error, T> {
-        return when (this) {
-            is Success -> transform(data)
-            is Failure -> Failure(error)
-        }
-    }
+### `map(transform: (Value) -> T)`
 
-## `map(transform: (Value) -> T)`
+#### Definition
 
     fun <T> map(transform: (Value) -> T): Result<Error, T> {
         return when (this) {
@@ -42,7 +49,9 @@ This page documents the `Result<Error, Value>` API.
         }
     }
 
-## `mapError(transform: (Error) -> T): Result<T, Value>`
+### `mapError(transform: (Error) -> T): Result<T, Value>`
+
+#### Definition
 
     fun <T> mapError(transform: (Error) -> T): Result<T, Value> {
         return when (this) {
@@ -51,7 +60,23 @@ This page documents the `Result<Error, Value>` API.
         }
     }
 
-## `use(actOn: (Value) -> Unit): Result<Error, Value>`
+### `andThen(transform: (Value) -> Result<Error, T>): Result<Error, T>`
+
+#### Definition
+
+    fun <T> andThen(transform: (Value) -> Result<Error, T>): Result<Error, T> {
+        return when (this) {
+            is Success -> transform(data)
+            is Failure -> Failure(error)
+        }
+    }
+
+## Using
+There comes a moment in a chain of computation that you want to use the result without unwrapping the value. For example, when one wants to log various details of the computation chain.
+
+### `use(actOn: (Value) -> Unit): Result<Error, Value>`
+
+#### Definition
 
     fun use(actOn: (Value) -> Unit): Result<Error, Value> {
         when (this) {
@@ -61,7 +86,9 @@ This page documents the `Result<Error, Value>` API.
         return this
     }
 
-## `useError`(actOn: (Error) -> Unit): Result<Error, Value>`
+### `useError`(actOn: (Error) -> Unit): Result<Error, Value>`
+
+#### Definition
 
     fun useError(actOn: (Error) -> Unit): Result<Error, Value> {
         when (this) {
