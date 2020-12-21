@@ -187,6 +187,24 @@ fun orThrowException(exceptionProducer: (Error) -> Exception): Value {
 The preferred style of working with `Result<Error, Value>` is the produce it early in the computation chain, keeping it throughout and use the methods for unwrapping at the end of the computation chain. The following methods help in achieving that goal.
 
 ### `map(transform: (Value) -> T)`
+Transform the data of a successful result or keep the failure. To transform the error see `mapError(errorTransform: (Error) -> E): Result<E, Value>`.
+
+#### Examples
+We want our random numbers to be even so we map our result.
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+
+result.map { 2 * it } shouldBe Success(74)
+```
+
+Notice that if a result failed, the failure remains
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Timeout)
+
+result.map {2 * it } shouldBe Failure(Problem.Timeout)
+```
 
 #### Definition
 
@@ -199,7 +217,7 @@ fun <T> map(transform: (Value) -> T): Result<Error, T> {
 }
 ```
 
-### `mapError(transform: (Error) -> T): Result<T, Value>`
+### `mapError(transform: (Error) -> E): Result<E, Value>`
 
 #### Definition
 
