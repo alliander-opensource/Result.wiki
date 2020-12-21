@@ -264,7 +264,41 @@ fun <T> andThen(transform: (Value) -> Result<Error, T>): Result<Error, T> {
 There comes a moment in a chain of computation that you want to use the result without unwrapping the value. For example, when one wants to log various details of the computation chain.
 
 ### `use(actOn: (Value) -> Unit): Result<Error, Value>`
+Use the success data if it is present.
 
+#### Examples
+To demonstrate the `use` method we introduced the following class that will use the data of a successful result.
+
+```kotlin
+class Receiver<T>(var received: Boolean = false) {
+    fun receive(n : T) {
+        received = true
+    } 
+}
+```
+
+Use of a successful result will send the data to the receiver
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+val receiver = Receiver<Int>()
+
+result.use(receiver::receive)
+        
+receiver.received shouldBe true
+```
+
+unless the result is a failure
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Overflow)
+val receiver = Receiver<Int>()
+
+result.use(receiver::receive)
+
+receiver.received shouldBe false
+```
+ 
 #### Definition
 
 ```kotlin
@@ -278,6 +312,30 @@ fun use(actOn: (Value) -> Unit): Result<Error, Value> {
 ```
 
 ### `useError`(actOn: (Error) -> Unit): Result<Error, Value>`
+The counter part to `use(actOn(Value) -> Unit): Result<Error, Value>`. Uses the error if it is present.
+
+#### Examples
+With the same `Receiver` as used in the examples of `use` we can show that when a result is a success, no error is used.
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+val receiver = Receiver<Problem>()
+
+result.useError(receiver::receive)
+
+receiver.received shouldBe false
+```
+
+But when a result is a failure, the error is received.
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Overflow)
+val receiver = Receiver<Problem>()
+
+result.useError(receiver::receive)
+
+receiver.received shouldBe true
+```
 
 #### Definition
 
