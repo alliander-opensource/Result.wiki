@@ -1,6 +1,6 @@
-This page documents the `Result<Error, Value>` API. The API is grouped into sections according usages.
+This page documents the `Result<Error, Value>` API. The API is grouped into sections according to usages.
 
-To showcase the various usages of the API we pretend to have a request random numbers from an external source. The source of random numbers can be ask for a random number with the following interface.
+To showcase the various usages of the API we pretend to request random numbers from an external source. The source of random numbers can be ask for a random number with the following interface.
 
 ```kotlin
 interface Source {
@@ -23,7 +23,7 @@ When a connection to our source could not be established we signal a `Problem.Co
 The code examples are taking from [`Example.kt`](https://github.com/Alliander/Result/blob/master/lib/src/test/kotlin/example/Example.kt), so for more information take a look there.
 
 ## Creation
-At the start of a computation chain one needs a means of creating a result. To create a result one uses the constructor of the sub-classes 
+At the start of a computation chain one needs a to create a result. To create a result one uses the constructor of the sub-classes 
 
 ### `Success<Error, Value>(val data: Value)`
 Turn a value into a successful result
@@ -45,7 +45,7 @@ data class Success<Error, Value>(val data: Value) : Result<Error, Value>() {
 ```
 
 ### `Failure<Error, Value>(val error: Error)`
-Turn a problem into a result
+Turn a problem into a failed result
 
 #### Example
 
@@ -64,7 +64,7 @@ data class Failure<Error, Value>(val error: Error) : Result<Error, Value>() {
 ```
 
 ## Unwrapping
-Sometimes it is necessary to unwrap a result into an actual value. For example, calling an external library that is unaware of `Result<Error, Value>`. Because a result could be a failure one should either provide a default value or, when that is impossible, throw an exception.
+Sometimes it is necessary to unwrap a result into an actual value. For example, calling an external library that is unaware of `Result<Error, Value>`. Because a result could be a failure, one should either provide a default value or, when that is impossible, throw an exception.
 
 ### `withDefault(defaultValue: Value): Value`
 Unwrap a result by providing a default value in case of a failure. Delegates to `withDefault(producer: (Error) -> Value): Value`.
@@ -185,7 +185,7 @@ fun orThrowException(exceptionProducer: (Error) -> Exception): Value {
 ```
 
 ## Chaining
-The preferred style of working with `Result<Error, Value>` is the produce it early in the computation chain, keeping it throughout and use the methods for unwrapping at the end of the computation chain. The following methods help in achieving that goal.
+The preferred style of working with `Result<Error, Value>` is to produce a result early in the computation chain, keeping it throughout and use the methods for unwrapping at the end of the computation chain. The following methods help in achieving that goal.
 
 ### `map(transform: (Value) -> T)`
 Transform the data of a successful result or keep the failure. To transform the error see `mapError(errorTransform: (Error) -> E): Result<E, Value>`.
@@ -219,6 +219,35 @@ fun <T> map(transform: (Value) -> T): Result<Error, T> {
 ```
 
 ### `mapError(transform: (Error) -> E): Result<E, Value>`
+Transform the error of a failed result or keep the success.
+
+#### Examples
+Instead of keeping just our problem, we would like to know when the problem was detected. For that we introduce a `TimestampedProblem`.
+
+```kotlin
+data class TimestampedProblem(val problem: Problem, val timestamp: LocalDateTime = LocalDateTime.now())
+```
+
+Now we can map our error. In case of a successful result, the success remains
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+val timestamp = LocalDateTime.now()
+
+result.mapError { problem -> TimestampedProblem(problem, timestamp) } shouldBe Success(37)
+```
+
+But a failed result get mapped to a `TimestampedProblem`.
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Timeout)
+val timestamp = LocalDateTime.now()
+
+result.mapError { problem -> TimestampedProblem(problem, timestamp) }
+       shouldBe Failure(TimestampedProblem(Problem.Timeout, timestamp)))
+```
+
+Note that the creation of the `timestamp` outside of the [lambda expression][kotlin:docs:lambda-expression] is only done to fascilitate the test. If done properly it should be created inside of the lambda expression.
 
 #### Definition
 
@@ -232,10 +261,10 @@ fun <T> mapError(transform: (Error) -> T): Result<T, Value> {
 ```
 
 ### `andThen(chain: (Value) -> Result<Error, T>): Result<Error, T>`
-The `andThen` method is the real workhorse among the chaining methods. It allows one to do a thing that might fail, and depending on the result do another thing that might fail. For example, a request for a customer from the database is made and a `Result<DBError, Customer>` is received. Without knowing if this call succeeded or failed, one can then make a request for that customers orders, which might fail in it self. The `andThen` method transparently does the correct unwrapping and wrapping.
+The `andThen` method is the real workhorse among the chaining methods. It allows one to do a thing that might fail, and depending on the result, do another thing that might fail. For example, a request for a customer from the database is made and a `Result<DBError, Customer>` is received. Without knowing if this call succeeded or failed, one can then make a request for that customers orders, which might fail in it self. The `andThen` method transparently does the correct unwrapping and wrapping.
 
 #### Examples
-These examples are a bit contrived because no real work is done in the transform.
+These examples are a bit contrived because no real work is done in the chain.
 
 Below we show a table that summarizes the computations in the following code
 
@@ -349,3 +378,5 @@ fun useError(actOn: (Error) -> Unit): Result<Error, Value> {
     return this
 }
 ```
+
+[kotlin:docs:lambda-expression]: https://kotlinlang.org/docs/reference/lambdas.html
