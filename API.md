@@ -20,6 +20,7 @@ enum class Problem {
 
 When a connection to our source could not be established we signal a `Problem.Connection`. When a request for a random number takes to long we signal a `Problem.Timeout`. Finally, when the source returns an number we can not represent as an integer we signal a `Problem.Overflow`
 
+The code examples are taking from [`Example.kt`](https://github.com/Alliander/Result/blob/master/lib/src/test/kotlin/example/Example.kt), so for more information take a look there.
 
 ## Creation
 At the start of a computation chain one needs a means of creating a result. To create a result one uses the constructor of the sub-classes 
