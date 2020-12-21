@@ -66,7 +66,24 @@ data class Failure<Error, Value>(val error: Error) : Result<Error, Value>() {
 Sometimes it is necessary to unwrap a result into an actual value. For example, calling an external library that is unaware of `Result<Error, Value>`. Because a result could be a failure one should either provide a default value or, when that is impossible, throw an exception.
 
 ### `withDefault(defaultValue: Value): Value`
+Unwrap a result by providing a default value in case of a failure. Delegates to `withDefault(producer: (Error) -> Value): Value`.
 
+#### Examples
+`withDefault` on a successful result returns the data of the success.
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+
+result.withDefault(42) shouldBe 37
+```
+
+`withDefault` on a failed result returns the default value.
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Connection)
+
+result.withDefault(42) shouldBe 42
+```
 
 #### Definition
 
@@ -77,7 +94,44 @@ fun withDefault(defaultValue: Value): Value {
 ```
 
 ### `withDefault(producer: (Error) -> Value): Value`
+Unwrap a result by producing a default value in case of a failure. The producer of the default value receives the specific problem that occurred and can return a corresponding default value.
 
+#### Examples
+When a problem occurs we want to provide the following default values
+
+| Problem      | Default Value |
+|--------------|---------------|
+| `Connection` | -1            |
+| `Timeout`    | -2            |
+| `Overflow`   | -4            |
+
+The following code demonstrates the behavior for a successful result
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+
+result.withDefault { problem ->
+    when (problem) {
+        Problem.Connection -> -1
+        Problem.Timeout -> -2
+        Problem.Overflow -> -4
+    }
+} shouldBe 37
+```
+
+The next code demonstrates the behavior for a failed result
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Overflow)      
+                                                                  
+result.withDefault { problem ->                                   
+    when (problem) {                                              
+        Problem.Connection -> -1                                   
+        Problem.Timeout -> -2                                      
+        Problem.Overflow -> -4                                     
+    }                                                             
+} shouldBe -4                                                     
+```
 
 #### Definition
 
@@ -91,6 +145,32 @@ fun withDefault(producer: (Error) -> Value): Value {
 ```
 
 ### `orThrowException(exceptionProducer: (Error) -> Exception): Value`
+Unwrap a result by throwing an `Exception` for a failed result. The specific exception to be thrown is determined by an exception producer that receives the problem. 
+
+#### Examples
+Assuming we have the following custom exception
+
+```kotlin
+data class ProblemOccurredException(val problem: Problem): RuntimeException()
+```
+
+We see that a successful result returns the actual data
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+
+result.orThrowException(::ProblemOccurredException) shouldBe 37
+```
+
+where a failure would throw an exception instead.
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Overflow)
+
+shouldThrow<ProblemOccurredException> {
+    result.orThrowException(::ProblemOccurredException)
+}
+```
 
 #### Definition
 
