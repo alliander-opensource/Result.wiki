@@ -1,5 +1,32 @@
 This page documents the `Result<Error, Value>` API. The API is grouped into sections according usages.
 
+## Creation
+At the start of a computation chain one needs a means of creating a result. To create a result one uses the constructor of the sub-classes 
+
+### `Success<Error, Value>(val data: Value)`
+
+#### Definition
+
+```kotlin
+data class Success<Error, Value>(val data: Value) : Result<Error, Value>() {
+    override fun toString(): String {
+        return "Success(data=$data)"
+    }
+}
+```
+
+### `Failure<Error, Value>(val error: Error)`
+
+#### Definition
+
+```kotlin
+data class Failure<Error, Value>(val error: Error) : Result<Error, Value>() {
+    override fun toString(): String {
+        return "Failure(error=$error)"
+    }
+}
+```
+
 ## Unwrapping
 Sometimes it is necessary to unwrap a result into an actual value. For example, calling an external library that is unaware of `Result<Error, Value>`. Because a result could be a failure one should either provide a default value or, when that is impossible, throw an exception.
 
