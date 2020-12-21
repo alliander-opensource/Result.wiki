@@ -1,9 +1,37 @@
 This page documents the `Result<Error, Value>` API. The API is grouped into sections according usages.
 
+To showcase the various usages of the API we pretend to have a request random numbers from an external source. The source of random numbers can be ask for a random number with the following interface.
+
+```kotlin
+interface Source {
+    fun random(): Result<Problem, Int>
+}
+```
+
+This signals that requesting a random number from the source returns a value of `Int` but it might fail. The problems that could occur when requesting a random number from our source are:
+
+```kotlin
+enum class Problem {
+    Connection,
+    Timeout,
+    Overflow
+}
+```
+
+When a connection to our source could not be established we signal a `Problem.Connection`. When a request for a random number takes to long we signal a `Problem.Timeout`. Finally, when the source returns an number we can not represent as an integer we signal a `Problem.Overflow`
+
+
 ## Creation
 At the start of a computation chain one needs a means of creating a result. To create a result one uses the constructor of the sub-classes 
 
 ### `Success<Error, Value>(val data: Value)`
+Turn a value into a successful result
+
+#### Example
+
+```kotlin
+val result: Result<Problem, Int> = Success(37)
+```
 
 #### Definition
 
@@ -16,6 +44,13 @@ data class Success<Error, Value>(val data: Value) : Result<Error, Value>() {
 ```
 
 ### `Failure<Error, Value>(val error: Error)`
+Turn a problem into a result
+
+#### Example
+
+```kotlin
+val result: Result<Problem, Int> = Failure(Problem.Timeout)
+```
 
 #### Definition
 
