@@ -1,6 +1,6 @@
 This page documents the `Result<Error, Value>` API. The API is grouped into sections according to usages.
 
-To showcase the various usages of the API we pretend to request random numbers from an external source. The source of random numbers can be ask for a random number with the following interface.
+To showcase the various usages of the API we pretend to request random numbers from an external source. The source of random numbers can be asked for a random number with the following interface.
 
 ```kotlin
 interface Source {
