@@ -341,7 +341,7 @@ fun use(actOn: (Value) -> Unit): Result<Error, Value> {
 }
 ```
 
-### `useError`(actOn: (Error) -> Unit): Result<Error, Value>`
+### `useError(actOn: (Error) -> Unit): Result<Error, Value>`
 The counter part to `use(actOn(Value) -> Unit): Result<Error, Value>`. Uses the error if it is present.
 
 #### Examples
