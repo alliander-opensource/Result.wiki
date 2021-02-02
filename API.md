@@ -290,6 +290,36 @@ fun <T> andThen(transform: (Value) -> Result<Error, T>): Result<Error, T> {
 }
 ```
 
+### `andThenError(chain: (Error) -> Result<T, Value>): Result<T, Value>`
+Just like `andThen`, but for failures. It allows one to do a thing that might fail, and depending on the result, do another thing that might fail. For example, a request for a coupon from the database is made and a `Result<DBError, Coupon>` is received. In the event that this failed, one can then make a request for a default coupon, which might fail in it self. The `andThenError` method transparently does the correct unwrapping and wrapping.
+
+#### Examples
+These examples are a bit contrived because no real work is done in the chain.
+
+Below we show a table that summarizes the computations in the following code
+
+```kotlin
+actual = result.andThen(chain)
+```
+
+| `result`                      | `chain`                        | `actual`                   |
+|-------------------------------|--------------------------------|----------------------------|
+| `Success(37)`                 | `{ Success(51) }`              | `Success(37)`              |
+| `Success(37)`                 | `{ Failure(Problem.Timeout) }` | `Success(37)`              |
+| `Failure(Problem.Connection)` | `{ Success(51) }`              | `Success(51)`              |
+| `Failure(Problem.Connection)` | `{ Failure(Problem.Timeout) }` | `Failure(Problem.Timeout)` |
+
+#### Definition
+
+```kotlin
+fun <T> andThen(transform: (Value) -> Result<Error, T>): Result<Error, T> {
+    return when (this) {
+        is Success -> transform(data)
+        is Failure -> Failure(error)
+    }
+}
+```
+
 ## Using
 There comes a moment in a chain of computation that you want to use the result without unwrapping the value. For example, when one wants to log various details of the computation chain.
 
